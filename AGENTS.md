@@ -11,7 +11,7 @@ bp-broker/
 |-- src/
 |   |-- index.js       # Worker routing
 |   `-- session.js     # per-session Durable Object
-|-- public/            # static assets
+|-- web/               # static assets
 |-- test/
 |   |-- server/        # node:test
 |   `-- browser/       # Mocha + Chai

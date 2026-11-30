@@ -1,4 +1,4 @@
-import Socket from '../../public/sdk/socket.js'
+import Socket from '../../web/sdk.js'
 import WebSocket from './utils/websocket/index.js'
 
 describe('Socket history', () => {

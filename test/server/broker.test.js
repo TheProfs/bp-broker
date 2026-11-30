@@ -381,7 +381,7 @@ test('broker', async t => {
   await t.test('routing', async t => {
     await t.test('the SDK requested', async t => {
       t.beforeEach(async t => {
-        t.response = await fetch(new URL('/sdk/socket.js', origin))
+        t.response = await fetch(new URL('/sdk.js', origin))
       })
 
       await t.test('serves a cross-origin JavaScript module', t => {
@@ -393,7 +393,7 @@ test('broker', async t => {
       })
     })
 
-    await t.test('a session named like the SDK path', async t => {
+    await t.test('an encoded session name', async t => {
       t.beforeEach(t => {
         t.url = new URL('/sdk%2Fsocket.js', origin)
       })

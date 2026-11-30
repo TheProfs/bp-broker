@@ -1,6 +1,6 @@
 const params = new URLSearchParams(location.search)
 const broker = new URL(params.get('broker') || 'http://localhost:8787')
-const { default: Socket } = await import(new URL('/sdk/socket.js', broker))
+const { default: Socket } = await import(new URL('/sdk.js', broker))
 const lifecycle = ['loadstart', 'progress', 'load', 'error', 'abort',
   'loadend', 'open', 'message', 'close']
 

@@ -35,7 +35,7 @@ The URL path is the group `id`.
 A [WebSocket][cf-ws] client for the browser.
 
 ```js
-import Socket from 'https://broker.bitpaper.io/sdk/socket.js'
+import Socket from 'https://broker.bitpaper.io/sdk.js'
 
 const socket = new Socket('wss://broker.bitpaper.io/foo')
 
