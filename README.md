@@ -121,22 +121,28 @@ session, never its sender.
 ```sh
 npm install
 npm run dev            # http://localhost:8787
-npm test
 npx wrangler deploy    # https://broker.bitpaper.io
 ```
 
-The SDK's browser suite uses a local broker:
+## Test
+
+Run the server and browser suites from the repository root.
 
 ```sh
+# Server tests
+npm test
+
+# Browser tests: start the broker
 npm run dev
+
+# Second terminal: serve tests
+python3 -m http.server 8378 --bind 127.0.0.1
+
+# Third terminal: open tests
+open -a 'Google Chrome' http://127.0.0.1:8378/test/browser/
 ```
 
-In another terminal:
-
-```sh
-python3 -m http.server 8378 --bind 127.0.0.1 --directory test/browser
-open 'http://127.0.0.1:8378/?broker=http://localhost:8787'
-```
+Browser tests write session data. Keep the broker local.
 
 ## Limits
 

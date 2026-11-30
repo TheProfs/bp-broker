@@ -20,7 +20,9 @@
     <script src="https://cdn.jsdelivr.net/npm/mocha@12.0.3/mocha.js"></script>
     <script>mocha.setup({ ui: 'bdd', timeout: 5000 })</script>
     <script type="module">
-      await import('./socket.spec.js')
+      await import('https://cdn.jsdelivr.net/npm/chai@6.3.0/register-expect.js')
+      await import('./socket.test.js')
+      await import('./history.test.js')
 
       mocha.run(failures => {
         document.title = failures
