@@ -25,7 +25,11 @@ export class Session extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair())
 
     this.ctx.acceptWebSocket(server)
-    this.#stored().forEach(message => server.send(message))
+
+    const messages = this.#stored()
+
+    server.send(JSON.stringify(messages.length))
+    messages.forEach(message => server.send(message))
 
     return new Response(null, { status: 101, webSocket: client })
   }

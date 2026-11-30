@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Socket tests</title>
+    <link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/mocha@12.0.3/mocha.css">
+    <script type="importmap">
+      {
+        "imports": {
+          "chai": "https://cdn.jsdelivr.net/npm/chai@6.3.0/index.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="mocha"></div>
+    <script src="https://cdn.jsdelivr.net/npm/mocha@12.0.3/mocha.js"></script>
+    <script>mocha.setup({ ui: 'bdd', timeout: 5000 })</script>
+    <script type="module">
+      await import('./socket.spec.js')
+
+      mocha.run(failures => {
+        document.title = failures
+          ? `${failures} Socket tests failed`
+          : 'Socket tests passed'
+      })
+    </script>
+  </body>
+</html>

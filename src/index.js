@@ -37,7 +37,7 @@ export default {
     const name = route.exec(request.url)?.pathname.groups.session
 
     if (!name)
-      return new Response(null, { status: 404 })
+      return env.ASSETS.fetch(request)
 
     if (!Object.hasOwn(methods, request.method))
       return new Response(null, {

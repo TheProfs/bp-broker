@@ -1,8 +1,7 @@
 # Broker
 
-Relays JSON messages between the clients of a session, and keeps them
-for whoever joins later. A Cloudflare Worker, live at
-`broker.bitpaper.io`.
+Relays and stores a series of JSON messages grouped by an `id`,  
+each group backed by an isolated [Cloudflare Durable Object][cf-do]
 
 ```mermaid
 ---
@@ -29,26 +28,75 @@ flowchart LR
 
 ## Usage
 
-A session is named by the path and exists from its first use.
+Real-time synchronisation uses the [WebSocket API][cf-ws]  
+through the [Socket SDK](#socket-sdk).
 
-Join it, and you get everything said so far, then everything said next:
+The [HTTP API](#http-api) also supports stateless reads and writes  
+for operations that don't need bidirectional communication.
+
+The URL path identifies the group; its first request creates it.
+
+### Socket SDK
+
+A browser ES module with queued JSON writes and history progress.
 
 ```js
-const socket = new WebSocket('wss://broker.bitpaper.io/foo')
+import Socket from 'https://broker.bitpaper.io/sdk/socket.js'
+
+const socket = new Socket('wss://broker.bitpaper.io/foo')
 
 socket.addEventListener('message', ({ data }) =>
-  console.log(JSON.parse(data)))
+  console.log(data))
 
-socket.send(JSON.stringify({ bar: 'baz' }))
+socket.send({ bar: 'baz' })
 ```
 
-Send to it without a socket:
+| Member                   | Behaviour                                  |
+| ------------------------ | ------------------------------------------ |
+| `new Socket(url?)`       | Connect now, or wait for `connect()`       |
+| `connect(url)`           | Connect once                               |
+| `send(value)`            | Send JSON; queue it until the socket opens |
+| `close(code?, reason?)`  | Close and discard queued writes            |
+| `readyState`             | Native state; `CLOSED` before connecting   |
+
+```js
+socket.addEventListener('progress', ({ loaded, total }) =>
+  console.log(`${loaded} / ${total} messages received`))
+
+socket.addEventListener('load', () => console.log('History loaded'))
+```
+
+| Event       | Meaning                                             |
+| ----------- | --------------------------------------------------- |
+| `open`      | The native connection is open                       |
+| `message`   | A history or live JSON value in `event.data`        |
+| `loadstart` | History loading has begun; the total is unknown     |
+| `progress`  | History messages received: `loaded` out of `total`  |
+| `load`      | Initial history is complete, including an empty one |
+| `error`     | History loading failed                              |
+| `abort`     | The caller closed the socket while loading history  |
+| `loadend`   | History loading has ended                           |
+| `close`     | Native `code`, `reason` and `wasClean`              |
+
+Raw WebSocket clients receive these frames:
+
+| Frame     | JSON value                      |
+| --------- | ------------------------------- |
+| First     | Number of history messages      |
+| Following | Stored messages, then live ones |
+
+### HTTP API
+
+| Request     | Response      | Effect                              |
+| ----------- | ------------- | ----------------------------------- |
+| `POST /:id` | `201 Created` | Store and relay one JSON value      |
+| `GET /:id`  | `200 OK`      | Read the history, oldest first      |
 
 ```sh
-curl -X POST https://broker.bitpaper.io/foo -d '{ "bar": "baz" }'
+curl -i https://broker.bitpaper.io/foo \
+  -H 'Content-Type: application/json' \
+  -d '{"bar":"baz"}'
 ```
-
-Read it back:
 
 ```sh
 curl https://broker.bitpaper.io/foo
@@ -77,6 +125,19 @@ npm test
 npx wrangler deploy    # https://broker.bitpaper.io
 ```
 
+The SDK's browser suite uses a local broker:
+
+```sh
+npm run dev
+```
+
+In another terminal:
+
+```sh
+python3 -m http.server 8378 --bind 127.0.0.1 --directory test/browser
+open 'http://127.0.0.1:8378/?broker=http://localhost:8787'
+```
+
 ## Limits
 
 - **No authentication.** Whoever knows a session's name can read it and
@@ -87,5 +148,8 @@ npx wrangler deploy    # https://broker.bitpaper.io
   in memory, which Cloudflare caps at 128 MB.
 - **No resuming.** A client that reconnects receives the whole session
   again.
-- **No CORS headers.** A page uses the socket; the HTTP routes are for
-  servers.
+- **No CORS on the HTTP API.** Pages use the socket; HTTP data routes
+  are for servers.
+
+[cf-do]: https://developers.cloudflare.com/durable-objects/
+[cf-ws]: https://developers.cloudflare.com/workers/runtime-apis/websockets/

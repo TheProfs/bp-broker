@@ -23,7 +23,7 @@ test('broker', async t => {
         const alice = new WebSocket(t.url)
         const bob = new WebSocket(t.url)
 
-        await Promise.all([once(alice, 'open'), once(bob, 'open')])
+        await Promise.all([once(alice, 'message'), once(bob, 'message')])
 
         const received = once(bob, 'message')
 
@@ -39,9 +39,9 @@ test('broker', async t => {
         const bob = new WebSocket(t.url)
         const received = []
 
+        await Promise.all([once(alice, 'message'), once(bob, 'message')])
         alice.addEventListener('message', ({ data }) =>
           received.push(data))
-        await Promise.all([once(alice, 'open'), once(bob, 'open')])
 
         const relayed = once(bob, 'message')
 
@@ -60,7 +60,7 @@ test('broker', async t => {
         const alice = new WebSocket(t.url)
         const bob = new WebSocket(t.url)
 
-        await Promise.all([once(alice, 'open'), once(bob, 'open')])
+        await Promise.all([once(alice, 'message'), once(bob, 'message')])
 
         const relayed = once(bob, 'message')
 
@@ -79,7 +79,7 @@ test('broker', async t => {
       await t.test('reaches the clients', async t => {
         const alice = new WebSocket(t.url)
 
-        await once(alice, 'open')
+        await once(alice, 'message')
 
         const received = once(alice, 'message')
 
@@ -106,7 +106,7 @@ test('broker', async t => {
         await t.test('closes the connection', async t => {
           const alice = new WebSocket(t.url)
 
-          await once(alice, 'open')
+          await once(alice, 'message')
 
           const closed = once(alice, 'close')
 
@@ -137,7 +137,7 @@ test('broker', async t => {
         await t.test('closes the connection', async t => {
           const alice = new WebSocket(t.url)
 
-          await once(alice, 'open')
+          await once(alice, 'message')
 
           const closed = once(alice, 'close')
 
@@ -173,9 +173,10 @@ test('broker', async t => {
 
         await new Promise(resolve =>
           alice.addEventListener('message', ({ data }) =>
-            received.push(data) === 2 && resolve()))
+            received.push(data) === 3 && resolve()))
 
         t.assert.deepStrictEqual(received, [
+          '2',
           '{"text":"foo"}',
           '{"text":"bar"}'
         ])
@@ -186,7 +187,7 @@ test('broker', async t => {
       await t.test('closes cleanly', async t => {
         const alice = new WebSocket(t.url)
 
-        await once(alice, 'open')
+        await once(alice, 'message')
 
         const closed = once(alice, 'close')
 
@@ -222,7 +223,7 @@ test('broker', async t => {
         const alice = new WebSocket(t.url)
         const bob = new WebSocket(t.url)
 
-        await Promise.all([once(alice, 'open'), once(bob, 'open')])
+        await Promise.all([once(alice, 'message'), once(bob, 'message')])
         await server.getWorker().evictDurableObject('SESSION', {
           name: t.session,
           webSockets: 'hibernate'
@@ -263,6 +264,20 @@ test('broker', async t => {
     })
   })
 
+  await t.test('the SDK', async t => {
+    await t.test('requested', async t => {
+      await t.test('can be imported across origins', async t => {
+        const response = await fetch(new URL('/sdk/socket.js', t.url))
+
+        t.assert.strictEqual(response.status, 200)
+        t.assert.match(response.headers.get('Content-Type'),
+          /^text\/javascript\b/)
+        t.assert.strictEqual(
+          response.headers.get('Access-Control-Allow-Origin'), '*')
+      })
+    })
+  })
+
   await t.test('a request', async t => {
     await t.test('naming no session', async t => {
       await t.test('is not found', async t => {
@@ -280,4 +295,17 @@ test('broker', async t => {
       })
     })
   })
+})
+
+// This exact room name catches asset routing that decodes an encoded
+// slash and mistakes a session for the SDK file.
+test('sdk/socket.js', async t => {
+  const { url } = await server.listen()
+  const session = new URL(encodeURIComponent(t.fullName), url)
+
+  await fetch(session, { method: 'POST', body: '{"text":"foo"}' })
+
+  const response = await fetch(session)
+
+  t.assert.deepStrictEqual(await response.json(), [{ text: 'foo' }])
 })
