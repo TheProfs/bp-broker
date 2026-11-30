@@ -38,11 +38,9 @@ describe('Socket history', () => {
     it('reports indeterminate progress', () => {
       const event = events[0]
 
-      expect(event).to.be.instanceOf(ProgressEvent)
-      expect(event.type).to.equal('loadstart')
-      expect(event.lengthComputable).to.be.false
-      expect(event.loaded).to.equal(0)
-      expect(event.total).to.equal(0)
+      expect(event).to.be.instanceOf(ProgressEvent).and.include({
+        type: 'loadstart', lengthComputable: false, loaded: 0, total: 0
+      })
     })
 
     describe('an invalid count received', () => {
@@ -84,11 +82,9 @@ describe('Socket history', () => {
     it('reports the total before receiving data', () => {
       const event = events.at(-1)
 
-      expect(event).to.be.instanceOf(ProgressEvent)
-      expect(event.type).to.equal('progress')
-      expect(event.lengthComputable).to.be.true
-      expect(event.loaded).to.equal(0)
-      expect(event.total).to.equal(2)
+      expect(event).to.be.instanceOf(ProgressEvent).and.include({
+        type: 'progress', lengthComputable: true, loaded: 0, total: 2
+      })
     })
 
     describe('malformed JSON received', () => {
@@ -113,11 +109,9 @@ describe('Socket history', () => {
       it('reports partial progress', () => {
         const event = events.at(-1)
 
-        expect(event).to.be.instanceOf(ProgressEvent)
-        expect(event.type).to.equal('progress')
-        expect(event.lengthComputable).to.be.true
-        expect(event.loaded).to.equal(1)
-        expect(event.total).to.equal(2)
+        expect(event).to.be.instanceOf(ProgressEvent).and.include({
+          type: 'progress', lengthComputable: true, loaded: 1, total: 2
+        })
       })
 
       describe('the peer closes', () => {
@@ -136,8 +130,7 @@ describe('Socket history', () => {
           ])
           const event = events.find(event => event.type === 'error')
 
-          expect(event.loaded).to.equal(1)
-          expect(event.total).to.equal(2)
+          expect(event).to.include({ loaded: 1, total: 2 })
         })
       })
 
@@ -177,8 +170,7 @@ describe('Socket history', () => {
             ])
             const event = events.find(event => event.type === 'abort')
 
-            expect(event.loaded).to.equal(2)
-            expect(event.total).to.equal(2)
+            expect(event).to.include({ loaded: 2, total: 2 })
           })
         })
       })

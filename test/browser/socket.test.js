@@ -222,10 +222,9 @@ describe('Socket', () => {
       })
 
       it('reports the native closing handshake', () => {
-        expect(closed).to.be.instanceOf(CloseEvent)
-        expect(closed.code).to.equal(4001)
-        expect(closed.reason).to.equal('finished')
-        expect(closed.wasClean).to.be.true
+        expect(closed).to.be.instanceOf(CloseEvent).and.include({
+          code: 4001, reason: 'finished', wasClean: true
+        })
       })
 
       it('keeps the completed load final', () => {
