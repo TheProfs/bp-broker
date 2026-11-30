@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "broker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-23",
+  "routes": [{ "pattern": "broker.bitpaper.io", "custom_domain": true }],
+  "durable_objects": {
+    "bindings": [{ "name": "SESSION", "class_name": "Session" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Session"] }]
+}

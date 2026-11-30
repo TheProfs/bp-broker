@@ -1,0 +1,12 @@
+{
+  "name": "broker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test --test-timeout=5000 \"**/*.test.js\""
+  },
+  "devDependencies": {
+    "wrangler": "^4.166.0"
+  }
+}
