@@ -4,6 +4,29 @@ Relays JSON messages between the clients of a session, and keeps them
 for whoever joins later. A Cloudflare Worker, live at
 `broker.bitpaper.io`.
 
+```mermaid
+---
+config:
+  look: handDrawn
+---
+flowchart LR
+  C["Client"] <-->|"WebSocket /foo"| W
+  S["Server"] -->|"POST /bar, GET /bar"| W
+
+  subgraph B["Cloudflare"]
+    W["Worker<br/>checks the request"]
+    W -->|"foo"| F["Session foo<br/>Durable Object"] --- FQ[("SQLite")]
+    W -->|"bar"| G["Session bar<br/>Durable Object"] --- GQ[("SQLite")]
+  end
+
+  classDef default fill:none,stroke:#8c8c8c
+  classDef compute fill:none,stroke:#b88655
+  classDef storage fill:none,stroke:#6c8fa3
+  class W,F,G compute
+  class FQ,GQ storage
+  style B fill:none,stroke:#8c8c8c
+```
+
 ## Usage
 
 A session is named by the path and exists from its first use.
@@ -44,20 +67,6 @@ session, never its sender.
 | Could not be stored |           | closes with `1011` |
 | Another method      | `405`     |                    |
 | No session named    | `404`     |                    |
-
-## Architecture
-
-```mermaid
-flowchart LR
-  C["Client"] <-->|"WebSocket /foo"| W
-  S["Server"] -->|"POST /bar, GET /bar"| W
-
-  subgraph B["Cloudflare"]
-    W["Worker<br/>checks the request"]
-    W -->|"foo"| F["Session foo<br/>Durable Object"] --- FQ[("SQLite")]
-    W -->|"bar"| G["Session bar<br/>Durable Object"] --- GQ[("SQLite")]
-  end
-```
 
 ## Run
 
