@@ -1,5 +1,3 @@
-# Broker
-
 Relays and stores a series of JSON messages grouped by an `id`,  
 each group backed by an isolated [Cloudflare Durable Object][cf-do]
 
@@ -51,46 +49,79 @@ socket.addEventListener('message', ({ data }) =>
 socket.send({ bar: 'baz' })
 ```
 
-| Member                   | Behaviour                                  |
-| ------------------------ | ------------------------------------------ |
-| `new Socket(url?)`       | Connect now, or wait for `connect()`       |
-| `connect(url)`           | Connect once                               |
-| `send(value)`            | Send JSON; queue it until the socket opens |
-| `close(code?, reason?)`  | Close and discard queued writes            |
-| `readyState`             | Native state; `CLOSED` before connecting   |
+- `send(value)` queues writes until the initial connection opens.
+- Incoming `message` events contain decoded JSON in `event.data`.
+- Omit the constructor's URL to connect later with `connect(url)`.
+  - Each socket connects once; use a new instance to reconnect.
+- `readyState` uses native WebSocket values, initially `CLOSED` without a URL.
+- `close(code?, reason?)` closes the connection and discards queued writes.
+  - Its `close` event carries native `code`, `reason` and `wasClean`.
+
+#### Progress events
+
+The SDK emits standard [Progress Events][wg-prog] in order:
+
+```mermaid
+---
+config:
+  look: handDrawn
+  themeVariables:
+    actorBkg: '#ffffff00'
+    actorBorder: '#8c8c8c'
+    actorLineColor: '#8c8c8c'
+    labelBoxBkgColor: '#ffffff00'
+    labelBoxBorderColor: '#8c8c8c'
+---
+sequenceDiagram
+  participant Page
+  participant Socket
+  participant Broker
+  Page->>Socket: new Socket(url)
+  Socket->>Broker: Connect
+  Socket-->>Page: loadstart
+  Broker-->>Socket: Connection accepted
+  Socket-->>Page: open
+  Broker-->>Socket: History count: 2
+  Socket-->>Page: progress: 0/2
+  loop Each stored message
+    Broker-->>Socket: JSON value
+    Socket-->>Page: message
+    Socket-->>Page: progress: loaded/2
+  end
+  Socket-->>Page: load, then loadend
+  Broker-->>Socket: Live JSON value
+  Socket-->>Page: message
+```
+
+This example shows a successful connection with two stored messages.  
+Progress is counted in messages; `open` means connected and `load` means
+history is complete.
 
 ```js
+socket.addEventListener('loadstart', () => console.log('Loading history'))
+
 socket.addEventListener('progress', ({ loaded, total }) =>
   console.log(`${loaded} / ${total} messages received`))
 
 socket.addEventListener('load', () => console.log('History loaded'))
 ```
 
-| Event       | Meaning                                             |
-| ----------- | --------------------------------------------------- |
-| `open`      | The native connection is open                       |
-| `message`   | A history or live JSON value in `event.data`        |
-| `loadstart` | History loading has begun; the total is unknown     |
-| `progress`  | History messages received: `loaded` out of `total`  |
-| `load`      | Initial history is complete, including an empty one |
-| `error`     | History loading failed                              |
-| `abort`     | The caller closed the socket while loading history  |
-| `loadend`   | History loading has ended                           |
-| `close`     | Native `code`, `reason` and `wasClean`              |
+- `loadstart` begins with an unknown total: `lengthComputable` is false.
+- `progress` reports `loaded` and `total` once the history count arrives.
+- Completion is `load` on success, `error` on failure, or `abort` if the
+  caller closes while loading; `loadend` follows.
+  - Empty history completes immediately after its count arrives.
+- Live messages continue without restarting progress.
 
-Raw WebSocket clients receive these frames:
-
-| Frame     | JSON value                      |
-| --------- | ------------------------------- |
-| First     | Number of history messages      |
-| Following | Stored messages, then live ones |
+The first raw WebSocket frame is a JSON history count.  
+Subsequent frames are JSON values: stored messages first, then live traffic.
 
 ### HTTP API
 
-| Request     | Response      | Effect                              |
-| ----------- | ------------- | ----------------------------------- |
-| `POST /:id` | `201 Created` | Store and relay one JSON value      |
-| `GET /:id`  | `200 OK`      | Read the history, oldest first      |
+| Request     | Response      | Effect                         |
+| ----------- | ------------- | ------------------------------ |
+| `POST /:id` | `201 Created` | Store and relay one JSON value |
+| `GET /:id`  | `200 OK`      | Read the history, oldest first |
 
 ```sh
 curl -i https://broker.bitpaper.io/foo \
@@ -103,8 +134,8 @@ curl https://broker.bitpaper.io/foo
 # [{"bar":"baz"}]
 ```
 
-A message is any JSON value up to 8 MB. It reaches everyone else in the
-session, never its sender.
+A message is any JSON value up to 8 MB.  
+It reaches everyone else in the session, never its sender.
 
 ## Refusals
 
@@ -120,8 +151,12 @@ session, never its sender.
 
 ```sh
 npm install
-npm run dev            # http://localhost:8787
-npx wrangler deploy    # https://broker.bitpaper.io
+
+# Run at http://localhost:8787
+npm run dev
+
+# Deploy to https://broker.bitpaper.io
+npx wrangler deploy
 ```
 
 ## Test
@@ -159,3 +194,4 @@ Browser tests write session data. Keep the broker local.
 
 [cf-do]: https://developers.cloudflare.com/durable-objects/
 [cf-ws]: https://developers.cloudflare.com/workers/runtime-apis/websockets/
+[wg-prog]: https://xhr.spec.whatwg.org/#interface-progressevent

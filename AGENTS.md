@@ -7,21 +7,15 @@ Apply its guidelines sensibly, neither mechanically nor haphazardly.
 ## Layout
 
 ```text
-src/
-├── index.js        # Worker: checks the request, picks the session
-└── session.js      # Session: one Durable Object per session name
-public/
-├── sdk/socket.js   # browser SDK, served by the Worker
-└── _headers
-test/
-├── server/
-│   └── broker.test.js
-└── browser/
-    ├── index.html
-    ├── socket.test.js
-    ├── history.test.js
-    └── utils/websocket/index.js
-wrangler.jsonc
+bp-broker/
+|-- src/
+|   |-- index.js       # Worker routing
+|   `-- session.js     # per-session Durable Object
+|-- public/            # static assets
+|-- test/
+|   |-- server/        # node:test
+|   `-- browser/       # Mocha + Chai
+`-- wrangler.jsonc     # Worker configuration
 ```
 
 ## Design
@@ -190,7 +184,8 @@ test/
   - Label generic examples as illustrations, distinct from runnable usage.
   - Keep illustrative lists open with wording such as “e.g.” or “such as”.
 - Keep guidance durable.
-  - State intent and boundaries; link to the owner of changing details.
+  - Describe purpose and boundaries, rather than inventories of contents.
+  - Link to the owner of changing details.
   - Distinguish requirements from preferences without strengthening either.
   - Write for future readers; omit conversation history and self-reference.
 - Use consistent GFM formatting.
